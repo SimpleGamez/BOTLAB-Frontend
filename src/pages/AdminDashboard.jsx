@@ -224,18 +224,13 @@ function OverviewTab({ stats, loading }) {
                   contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', borderRadius: '12px' }}
                   itemStyle={{ color: '#fff' }}
                   formatter={(value) => [`${value}%`, 'Utilization']}
-                />
-              </RadialBarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
 
 function UsersTab({ users, loading, onDelete, isDeleting }) {
   const [search, setSearch] = useState("");
+  const [confirmingId, setConfirmingId] = useState(null);
   if (loading) return <div className="text-sm text-slate-500 font-medium">Loading users...</div>;
   const filtered = users.filter((u) => u.email.toLowerCase().includes(search.toLowerCase()));
 
@@ -256,7 +251,7 @@ function UsersTab({ users, loading, onDelete, isDeleting }) {
         <table className="w-full text-left">
           <thead>
             <tr className="border-b border-white/10 bg-[#0d1117]">
-              {["Email", "Joined", "Role", "Workflows", "Sessions", ""].map((h) => (
+              {["Email", "Joined", "Role", "Workflows", "Sessions", "Action"].map((h) => (
                 <th key={h} className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wide">{h}</th>
               ))}
             </tr>
@@ -274,9 +269,38 @@ function UsersTab({ users, loading, onDelete, isDeleting }) {
                 <td className="px-4 py-3 text-center text-sm text-slate-300 tabular-nums">{u._count.workflows}</td>
                 <td className="px-4 py-3 text-center text-sm text-slate-300 tabular-nums">{u._count.sessions}</td>
                 <td className="px-4 py-3 text-right">
-                  <button onClick={() => onDelete(u.id)} disabled={isDeleting || u.isAdmin} className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 disabled:opacity-30 transition-all">
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  {u.isAdmin ? (
+                    <span className="text-xs text-slate-600 italic font-mono">Protected</span>
+                  ) : confirmingId === u.id ? (
+                    <div className="inline-flex items-center gap-1.5 animate-fade-in">
+                      <button
+                        onClick={() => {
+                          onDelete(u.id);
+                          setConfirmingId(null);
+                        }}
+                        disabled={isDeleting}
+                        className="px-2.5 py-1 text-xs font-bold bg-rose-500 hover:bg-rose-600 text-white rounded-lg transition-all shadow-sm"
+                      >
+                        {isDeleting ? "Deleting..." : "Delete?"}
+                      </button>
+                      <button
+                        onClick={() => setConfirmingId(null)}
+                        disabled={isDeleting}
+                        className="px-2 py-1 text-xs text-slate-400 hover:text-white bg-white/5 rounded-lg transition-all"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setConfirmingId(u.id)}
+                      disabled={isDeleting}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-all"
+                      title="Delete user"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
