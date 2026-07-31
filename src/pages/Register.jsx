@@ -48,7 +48,7 @@ export default function Register() {
     try {
       const { data } = await authAPI.register(email, password);
       setAuth(data.user);
-      navigate("/");
+      navigate("/dashboard");
     } catch (err) {
       setError(err.response?.data?.error || "Registration failed");
     } finally {

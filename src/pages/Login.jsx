@@ -26,7 +26,7 @@ export default function Login() {
     try {
       const res = await authAPI.login(email, password);
       setAuth(res.data.user);
-      navigate("/");
+      navigate("/dashboard");
     } catch (err) {
       setError(err.response?.data?.error || "Login failed");
     } finally {
