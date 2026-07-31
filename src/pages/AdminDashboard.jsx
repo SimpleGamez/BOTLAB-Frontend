@@ -18,10 +18,26 @@ export default function AdminDashboard() {
   const { data: usersData, isLoading: usersLoading } = useQuery({ queryKey: ["admin-users"], queryFn: () => adminAPI.users().then((r) => r.data), enabled: activeTab === "users" });
   const { data: sessionsData, isLoading: sessionsLoading } = useQuery({ queryKey: ["admin-sessions"], queryFn: () => adminAPI.sessions().then((r) => r.data), enabled: activeTab === "sessions", refetchInterval: activeTab === "sessions" ? 5000 : false });
 
-  const deleteUserMutation = useMutation({ mutationFn: (id) => adminAPI.deleteUser(id), onSuccess: () => queryClient.invalidateQueries(["admin-users"]) });
+  const deleteUserMutation = useMutation({
+    mutationFn: (id) => adminAPI.deleteUser(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+    },
+    onError: (err) => {
+      alert("Failed to delete user: " + (err.response?.data?.error || err.message));
+    }
+  });
+
   const stopSessionMutation = useMutation({
     mutationFn: (id) => adminAPI.stopSession(id),
-    onSuccess: () => { queryClient.invalidateQueries(["admin-sessions"]); queryClient.invalidateQueries(["admin-stats"]); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-sessions"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+    },
+    onError: (err) => {
+      alert("Failed to stop session: " + (err.response?.data?.error || err.message));
+    }
   });
 
   if (!user?.isAdmin) return null;
