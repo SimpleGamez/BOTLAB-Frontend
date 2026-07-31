@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { adminAPI } from "../api/client";
 import { useAuthStore } from "../store/authStore";
-import { Users, Activity, Server, Trash2, StopCircle, Clock, ArrowLeft, ShieldAlert, Search, Database, ChevronLeft, ChevronRight, Settings as SettingsIcon, Save } from "lucide-react";
+import { Users, Activity, Server, Trash2, StopCircle, Clock, ArrowLeft, ShieldAlert, Search, Database, ChevronLeft, ChevronRight, Settings as SettingsIcon, Save, Cpu, HardDrive, MemoryStick, Zap } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, BarChart, Bar, Cell, RadialBarChart, RadialBar, Legend, PolarAngleAxis } from "recharts";
 
 export default function AdminDashboard() {
@@ -191,45 +191,88 @@ function OverviewTab({ stats, loading }) {
         </div>
       )}
 
-      {stats.serverLoad && (
-        <div className="mt-8 bg-[#0a0a0a] border border-white/5 rounded-2xl p-5 hover:border-white/10 transition-all shadow-xl">
-          <h3 className="text-sm font-semibold text-white mb-6">Server Load Metrics</h3>
-          <div className="h-72 w-full flex justify-center">
-            <ResponsiveContainer width="100%" height="100%">
-              <RadialBarChart 
-                cx="50%" 
-                cy="50%" 
-                innerRadius="40%" 
-                outerRadius="100%" 
-                barSize={18} 
-                data={[
-                  { name: 'Storage', value: stats.serverLoad.storage, fill: '#f59e0b' },
-                  { name: 'RAM Usage', value: stats.serverLoad.ram, fill: '#10b981' },
-                  { name: 'CPU Load', value: stats.serverLoad.cpu, fill: '#ef4444' }
-                ]}
-                startAngle={90}
-                endAngle={-270}
-              >
-                <PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} />
-                <RadialBar
-                  minAngle={15}
-                  label={{ position: 'insideStart', fill: '#fff', fontSize: 11, fontWeight: 'bold' }}
-                  background={{ fill: '#1e293b' }}
-                  clockWise
-                  dataKey="value"
-                  cornerRadius={10}
-                />
-                <Legend iconSize={12} layout="vertical" verticalAlign="middle" align="right" wrapperStyle={{ right: '5%' }} />
-                <RechartsTooltip 
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', borderRadius: '12px' }}
-                  itemStyle={{ color: '#fff' }}
-                  formatter={(value) => [`${value}%`, 'Utilization']}
-                />
-              </RadialBarChart>
-            </ResponsiveContainer>
+      {stats.serverLoad && (() => {
+        const formatBytes = (bytes) => {
+          if (bytes === 0) return '0 B';
+          const k = 1024;
+          const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+          const i = Math.floor(Math.log(bytes) / Math.log(k));
+          return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        };
+        const formatUptime = (seconds) => {
+          const d = Math.floor(seconds / 86400);
+          const h = Math.floor((seconds % 86400) / 3600);
+          const m = Math.floor((seconds % 3600) / 60);
+          if (d > 0) return `${d}d ${h}h ${m}m`;
+          if (h > 0) return `${h}h ${m}m`;
+          return `${m}m`;
+        };
+        const sl = stats.serverLoad;
+        const metrics = [
+          {
+            label: 'CPU Load',
+            icon: Cpu,
+            percent: sl.cpu,
+            detail: `${sl.cpuCores || '?'} cores`,
+            color: sl.cpu > 80 ? '#ef4444' : sl.cpu > 50 ? '#f59e0b' : '#10b981',
+            bgColor: sl.cpu > 80 ? 'rgba(239,68,68,0.1)' : sl.cpu > 50 ? 'rgba(245,158,11,0.1)' : 'rgba(16,185,129,0.1)',
+          },
+          {
+            label: 'RAM Usage',
+            icon: MemoryStick,
+            percent: sl.ram,
+            detail: `${formatBytes(sl.ramUsed)} / ${formatBytes(sl.ramTotal)}`,
+            color: sl.ram > 85 ? '#ef4444' : sl.ram > 60 ? '#f59e0b' : '#3b82f6',
+            bgColor: sl.ram > 85 ? 'rgba(239,68,68,0.1)' : sl.ram > 60 ? 'rgba(245,158,11,0.1)' : 'rgba(59,130,246,0.1)',
+          },
+          {
+            label: 'Disk Storage',
+            icon: HardDrive,
+            percent: sl.storage,
+            detail: `${formatBytes(sl.storageUsed)} / ${formatBytes(sl.storageTotal)}`,
+            color: sl.storage > 85 ? '#ef4444' : sl.storage > 60 ? '#f59e0b' : '#8b5cf6',
+            bgColor: sl.storage > 85 ? 'rgba(239,68,68,0.1)' : sl.storage > 60 ? 'rgba(245,158,11,0.1)' : 'rgba(139,92,246,0.1)',
+          },
+          {
+            label: 'Uptime',
+            icon: Zap,
+            percent: null,
+            detail: formatUptime(sl.uptime || 0),
+            extra: sl.nodeVersion || '',
+            color: '#10b981',
+            bgColor: 'rgba(16,185,129,0.1)',
+          },
+        ];
+        return (
+          <div className="mt-8">
+            <h3 className="text-sm font-semibold text-white mb-4">Server Resources</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {metrics.map((m) => (
+                <div key={m.label} className="bg-[#0a0a0a] border border-white/5 rounded-2xl p-5 hover:border-white/10 transition-all shadow-xl">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-xl border flex items-center justify-center" style={{ backgroundColor: m.bgColor, borderColor: m.color + '30' }}>
+                        <m.icon className="w-4 h-4" style={{ color: m.color }} />
+                      </div>
+                      <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">{m.label}</span>
+                    </div>
+                    {m.percent !== null && (
+                      <span className="text-lg font-extrabold tabular-nums" style={{ color: m.color }}>{m.percent}%</span>
+                    )}
+                  </div>
+                  {m.percent !== null && (
+                    <div className="w-full h-2 rounded-full bg-white/5 overflow-hidden mb-3">
+                      <div className="h-full rounded-full transition-all duration-700" style={{ width: `${m.percent}%`, backgroundColor: m.color }} />
+                    </div>
+                  )}
+                  <p className="text-sm font-semibold text-white">{m.detail}</p>
+                  {m.extra && <p className="text-[10px] text-slate-500 mt-1 font-mono">{m.extra}</p>}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
