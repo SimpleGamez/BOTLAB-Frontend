@@ -224,6 +224,12 @@ function OverviewTab({ stats, loading }) {
                   contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', borderRadius: '12px' }}
                   itemStyle={{ color: '#fff' }}
                   formatter={(value) => [`${value}%`, 'Utilization']}
+                />
+              </RadialBarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
